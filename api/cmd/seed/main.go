@@ -87,13 +87,21 @@ func seedPersonal(ctx context.Context, st *store.Store) error {
 	bidA, _ := st.CreateProject(ctx, store.Project{Name: "Booking site rebuild", Client: "Freelance bid", Color: "#f59e0b"})
 	bidB, _ := st.CreateProject(ctx, store.Project{Name: "Reporting dashboard", Client: "Freelance bid", Color: "#db2777"})
 
-	allocs := []store.Allocation{
-		{PersonID: me.ID, ProjectID: job.ID, StartDate: y("01-01"), EndDate: y("12-31"), HoursPerDay: 8, Note: "Full-time"},
-		{PersonID: me.ID, ProjectID: teaching.ID, StartDate: y("02-02"), EndDate: y("05-29"), HoursPerDay: 1.6, Note: "Spring semester, 8 h a week"},
-		{PersonID: me.ID, ProjectID: teaching.ID, StartDate: y("09-14"), EndDate: y("12-18"), HoursPerDay: 1.6, Note: "Autumn semester"},
-		{PersonID: me.ID, ProjectID: bidA.ID, StartDate: y("03-02"), EndDate: y("04-24"), HoursPerDay: 1, Note: "If the bid is accepted"},
-		{PersonID: me.ID, ProjectID: bidB.ID, StartDate: y("10-05"), EndDate: y("11-27"), HoursPerDay: 1.5},
+	var allocs []store.Allocation
+	// The job and the course repeat every year. Bids are one-off.
+	for _, yr := range []int{year, year + 1} {
+		at := func(md string) store.Date { return d(fmt.Sprintf("%d-%s", yr, md)) }
+		allocs = append(allocs,
+			store.Allocation{PersonID: me.ID, ProjectID: job.ID, StartDate: at("01-01"), EndDate: at("12-31"), HoursPerDay: 8, Note: "Full-time"},
+			store.Allocation{PersonID: me.ID, ProjectID: teaching.ID, StartDate: at("02-02"), EndDate: at("05-29"), HoursPerDay: 1.6, Note: "Spring semester, 8 h a week"},
+			store.Allocation{PersonID: me.ID, ProjectID: teaching.ID, StartDate: at("09-14"), EndDate: at("12-18"), HoursPerDay: 1.6, Note: "Autumn semester"},
+		)
 	}
+	allocs = append(allocs,
+		store.Allocation{PersonID: me.ID, ProjectID: bidA.ID, StartDate: y("03-02"), EndDate: y("04-24"), HoursPerDay: 1, Note: "If the bid is accepted"},
+		store.Allocation{PersonID: me.ID, ProjectID: bidB.ID, StartDate: y("10-05"), EndDate: y("11-27"), HoursPerDay: 1.5},
+		store.Allocation{PersonID: me.ID, ProjectID: bidA.ID, StartDate: d(fmt.Sprintf("%d-01-11", year+1)), EndDate: d(fmt.Sprintf("%d-03-26", year+1)), HoursPerDay: 2, Note: "Phase two, if it goes ahead"},
+	)
 
 	team := []store.Person{
 		{Name: "Maria", CountryCode: "CY", WeeklyHours: 40},
@@ -108,7 +116,7 @@ func seedPersonal(ctx context.Context, st *store.Store) error {
 		}
 		allocs = append(allocs,
 			store.Allocation{PersonID: created.ID, ProjectID: bidA.ID, StartDate: y("03-02"), EndDate: y("06-26"), HoursPerDay: float64(4 + i)},
-			store.Allocation{PersonID: created.ID, ProjectID: bidB.ID, StartDate: y("06-01"), EndDate: y("12-18"), HoursPerDay: float64(3 + i%3)},
+			store.Allocation{PersonID: created.ID, ProjectID: bidB.ID, StartDate: y("06-01"), EndDate: d(fmt.Sprintf("%d-04-30", year+1)), HoursPerDay: float64(3 + i%3)},
 		)
 		if _, err := st.CreateTimeOff(ctx, store.TimeOff{PersonID: created.ID,
 			StartDate: y("08-03"), EndDate: y("08-14"), Reason: "Summer leave"}); err != nil {
