@@ -28,7 +28,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
-	log.Info("opening database (the first run downloads Postgres, about 30 MB)")
+	log.Info("opening database (the first run downloads Postgres, about 25 MB)")
 	pool, closeDB, err := db.Open(ctx, *dataDir)
 	if err != nil {
 		log.Error("database", "err", err)
