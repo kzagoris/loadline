@@ -34,7 +34,7 @@ func Open(ctx context.Context, dataRoot string) (*pgxpool.Pool, func(), error) {
 	if url == "" {
 		url = EmbeddedURL
 		if !reachable(ctx, url) {
-			stop, err := StartEmbedded(dataRoot, EmbeddedPort, embeddedDB)
+			stop, err := StartEmbedded(dataRoot, filepath.Join(dataRoot, "cache"), EmbeddedPort, embeddedDB)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -66,9 +66,13 @@ func Open(ctx context.Context, dataRoot string) (*pgxpool.Pool, func(), error) {
 }
 
 // StartEmbedded starts an embedded Postgres 17 with its data in
-// dataRoot/pg. The first run downloads the binaries into dataRoot/cache.
-func StartEmbedded(dataRoot string, port uint32, database string) (func(), error) {
+// dataRoot/pg. The first run downloads the binaries into cacheDir.
+func StartEmbedded(dataRoot, cacheDir string, port uint32, database string) (func(), error) {
 	abs, err := filepath.Abs(dataRoot)
+	if err != nil {
+		return nil, err
+	}
+	cacheAbs, err := filepath.Abs(cacheDir)
 	if err != nil {
 		return nil, err
 	}
@@ -78,13 +82,13 @@ func StartEmbedded(dataRoot string, port uint32, database string) (func(), error
 		Database(database).
 		DataPath(filepath.Join(abs, "pg")).
 		RuntimePath(filepath.Join(abs, "runtime")).
-		CachePath(filepath.Join(abs, "cache")).
+		CachePath(cacheAbs).
 		StartTimeout(60 * time.Second).
 		StartParameters(map[string]string{
-			"shared_buffers":       "256MB",
-			"work_mem":             "32MB",
-			"max_wal_size":         "2GB",
-			"jit":                  "off",
+			"shared_buffers": "256MB",
+			"work_mem":       "32MB",
+			"max_wal_size":   "2GB",
+			"jit":            "off",
 		})
 	pg := embeddedpostgres.NewDatabase(cfg)
 	if err := pg.Start(); err != nil {

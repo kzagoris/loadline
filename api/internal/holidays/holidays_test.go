@@ -7,9 +7,9 @@ import (
 
 func TestEasterDates(t *testing.T) {
 	cases := []struct {
-		year      int
-		western   string
-		orthodox  string
+		year     int
+		western  string
+		orthodox string
 	}{
 		{2024, "2024-03-31", "2024-05-05"},
 		{2025, "2025-04-20", "2025-04-20"},
