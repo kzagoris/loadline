@@ -29,7 +29,7 @@ type FieldChange struct {
 
 // DiffAllocations lists the editable fields where mine and theirs differ.
 func DiffAllocations(mine, theirs Allocation) []FieldChange {
-	var out []FieldChange
+	out := []FieldChange{}
 	add := func(field string, a, b any) {
 		if a != b {
 			out = append(out, FieldChange{Field: field, Mine: a, Theirs: b})
@@ -139,7 +139,7 @@ func (s *Store) DeleteAllocation(ctx context.Context, id int64, version int) err
 		err := s.conflictOrMissing(ctx, Allocation{ID: id, Version: version})
 		var ce *ConflictError
 		if errors.As(err, &ce) {
-			ce.Changes = nil // a delete has no edited fields to compare
+			ce.Changes = []FieldChange{} // a delete has no edited fields to compare
 		}
 		return err
 	}
