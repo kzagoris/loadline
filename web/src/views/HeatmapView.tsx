@@ -3,24 +3,13 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { useMemo, useRef, useState } from 'react'
 import { api, type HeatmapCell } from '../api'
 import { addDays, isoWeek, mondayOf, shortLabel, today } from '../lib/dates'
-import { band, bandClass, bandLabel, hours, percent, utilisation, type Band } from '../lib/utilisation'
+import { band, bandClass, bandLabel, hours, percent, rowTotals, utilisation, type Band } from '../lib/utilisation'
 
 const ROW_HEIGHT = 26
 const NAME_WIDTH = 220
 const CELL_WIDTH = 46
 
 type Sort = 'name' | 'busiest' | 'free'
-
-/** Sums of a row over the visible weeks, for sorting and the total column. */
-export function rowTotals(cells: HeatmapCell[]) {
-  let capacity = 0
-  let allocated = 0
-  for (const c of cells) {
-    capacity += c.capacity
-    allocated += c.allocated
-  }
-  return { capacity, allocated, utilisation: utilisation(allocated, capacity) }
-}
 
 export function HeatmapView({ onOpenPerson }: { onOpenPerson: (id: number) => void }) {
   const [start, setStart] = useState(() => mondayOf(today()))

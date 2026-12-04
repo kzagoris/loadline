@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { HeatmapCell, UtilisationReport } from '../api'
-import { rowTotals } from './HeatmapView'
+import { rowTotals } from '../lib/utilisation'
 import { ReportTables } from './ReportView'
 
 const report: UtilisationReport = {

@@ -1,5 +1,7 @@
 // Utilisation display rules shared by the heatmap and the report.
 
+import type { HeatmapCell } from '../api'
+
 /** allocated / capacity, or null when there is no capacity to fill. */
 export function utilisation(allocated: number, capacity: number): number | null {
   if (capacity <= 0) return null
@@ -48,4 +50,15 @@ export function percent(u: number | null): string {
 
 export function hours(h: number): string {
   return Number.isInteger(h) ? `${h}` : h.toFixed(1)
+}
+
+/** Sums of a row over the visible weeks, for sorting and the total column. */
+export function rowTotals(cells: HeatmapCell[]) {
+  let capacity = 0
+  let allocated = 0
+  for (const c of cells) {
+    capacity += c.capacity
+    allocated += c.allocated
+  }
+  return { capacity, allocated, utilisation: utilisation(allocated, capacity) }
 }
