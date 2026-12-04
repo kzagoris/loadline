@@ -1,0 +1,12 @@
+# Embedded Postgres data, binaries and cache
+api/.data/
+api/bin/
+*.exe
+
+# Frontend
+web/node_modules/
+web/dist/
+web/coverage/
+
+.env
+.DS_Store
