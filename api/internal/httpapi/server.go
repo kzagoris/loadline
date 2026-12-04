@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"time"
 
-	"loadline/internal/holidays"
-	"loadline/internal/store"
+	"github.com/kzagoris/loadline/api/internal/holidays"
+	"github.com/kzagoris/loadline/api/internal/store"
 )
 
 type Server struct {

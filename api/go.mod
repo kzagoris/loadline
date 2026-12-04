@@ -1,4 +1,4 @@
-module loadline
+module github.com/kzagoris/loadline/api
 
 go 1.27.0
 

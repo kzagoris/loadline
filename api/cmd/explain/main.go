@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"loadline/internal/db"
-	"loadline/internal/store"
+	"github.com/kzagoris/loadline/api/internal/db"
+	"github.com/kzagoris/loadline/api/internal/store"
 )
 
 // NaiveUtilisationQuery is the straightforward way to write the

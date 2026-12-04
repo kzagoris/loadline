@@ -13,9 +13,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"loadline/internal/capacity"
-	"loadline/internal/db"
-	"loadline/internal/store"
+	"github.com/kzagoris/loadline/api/internal/capacity"
+	"github.com/kzagoris/loadline/api/internal/db"
+	"github.com/kzagoris/loadline/api/internal/store"
 )
 
 var testPool *pgxpool.Pool

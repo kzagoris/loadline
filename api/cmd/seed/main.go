@@ -17,8 +17,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"loadline/internal/db"
-	"loadline/internal/store"
+	"github.com/kzagoris/loadline/api/internal/db"
+	"github.com/kzagoris/loadline/api/internal/store"
 )
 
 func main() {

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"loadline/internal/store"
+	"github.com/kzagoris/loadline/api/internal/store"
 )
 
 func (s *Server) listPeople(w http.ResponseWriter, r *http.Request) {

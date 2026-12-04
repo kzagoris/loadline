@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"loadline/internal/holidays"
+	"github.com/kzagoris/loadline/api/internal/holidays"
 )
 
 var ErrNotFound = errors.New("not found")

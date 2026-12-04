@@ -14,9 +14,9 @@ import (
 	"os/signal"
 	"time"
 
-	"loadline/internal/db"
-	"loadline/internal/httpapi"
-	"loadline/internal/store"
+	"github.com/kzagoris/loadline/api/internal/db"
+	"github.com/kzagoris/loadline/api/internal/httpapi"
+	"github.com/kzagoris/loadline/api/internal/store"
 )
 
 func main() {
