@@ -1,0 +1,59 @@
+v1: 4354 rows
+median 128.2ms, min 117.3ms, max 135.3ms over 7 runs
+Append  (cost=9479.29..14691.43 rows=75196 width=24) (actual time=90.805..152.027 rows=4354 loops=1)
+  Buffers: shared hit=551
+  CTE person_days
+    ->  Hash Anti Join  (cost=174.13..7629.29 rows=74000 width=44) (actual time=0.890..77.171 rows=29841 loops=1)
+          Hash Cond: (p.id = t.person_id)
+          Join Filter: ((t.start_date <= (d.d)::date) AND (t.end_date >= (d.d)::date))
+          Rows Removed by Join Filter: 273384
+          Buffers: shared hit=71
+          ->  Hash Anti Join  (cost=8.88..5373.54 rows=83250 width=21) (actual time=0.110..12.454 rows=31033 loops=1)
+                Hash Cond: ((p.country_code = h.country_code) AND ((d.d)::date = h.day))
+                Buffers: shared hit=7
+                ->  Nested Loop  (cost=0.01..2107.51 rows=166500 width=24) (actual time=0.043..4.506 rows=32500 loops=1)
+                      Buffers: shared hit=5
+                      ->  Function Scan on generate_series d  (cost=0.01..15.01 rows=333 width=8) (actual time=0.026..0.097 rows=65 loops=1)
+                            Filter: (EXTRACT(isodow FROM d) < '6'::numeric)
+                            Rows Removed by Filter: 26
+                      ->  Materialize  (cost=0.00..12.50 rows=500 width=16) (actual time=0.000..0.020 rows=500 loops=65)
+                            Buffers: shared hit=5
+                            ->  Seq Scan on people p  (cost=0.00..10.00 rows=500 width=16) (actual time=0.010..0.079 rows=500 loops=1)
+                                  Filter: (NOT archived)
+                                  Buffers: shared hit=5
+                ->  Hash  (cost=4.75..4.75 rows=275 width=7) (actual time=0.059..0.060 rows=275 loops=1)
+                      Buckets: 1024  Batches: 1  Memory Usage: 19kB
+                      Buffers: shared hit=2
+                      ->  Seq Scan on holidays h  (cost=0.00..4.75 rows=275 width=7) (actual time=0.009..0.026 rows=275 loops=1)
+                            Buffers: shared hit=2
+          ->  Hash  (cost=109.00..109.00 rows=4500 width=16) (actual time=0.749..0.750 rows=4500 loops=1)
+                Buckets: 8192  Batches: 1  Memory Usage: 275kB
+                Buffers: shared hit=64
+                ->  Seq Scan on time_off t  (cost=0.00..109.00 rows=4500 width=16) (actual time=0.005..0.347 rows=4500 loops=1)
+                      Buffers: shared hit=64
+  ->  HashAggregate  (cost=1850.00..2960.00 rows=74000 width=24) (actual time=90.804..91.291 rows=500 loops=1)
+        Group Key: person_days.person_id
+        Batches: 1  Memory Usage: 3345kB
+        Buffers: shared hit=71
+        ->  CTE Scan on person_days  (cost=0.00..1480.00 rows=74000 width=40) (actual time=0.892..84.182 rows=29841 loops=1)
+              Buffers: shared hit=71
+  ->  HashAggregate  (cost=3708.23..3726.17 rows=1196 width=24) (actual time=59.069..60.564 rows=3854 loops=1)
+        Group Key: a.person_id, a.project_id
+        Batches: 1  Memory Usage: 2257kB
+        Buffers: shared hit=480
+        ->  Hash Join  (cost=2405.00..3699.26 rows=1196 width=21) (actual time=4.961..45.271 rows=65641 loops=1)
+              Hash Cond: (a.person_id = pd.person_id)
+              Join Filter: ((pd.day >= GREATEST(a.start_date, '2025-12-29'::date)) AND (pd.day <= LEAST(a.end_date, '2026-03-29'::date)))
+              Rows Removed by Join Filter: 179404
+              Buffers: shared hit=480
+              ->  Seq Scan on allocations a  (cost=0.00..1038.54 rows=10767 width=29) (actual time=0.022..3.454 rows=4103 loops=1)
+                    Filter: ((end_date >= '2025-12-29'::date) AND (start_date <= '2026-03-29'::date))
+                    Rows Removed by Filter: 33133
+                    Buffers: shared hit=480
+              ->  Hash  (cost=1480.00..1480.00 rows=74000 width=12) (actual time=4.727..4.727 rows=29841 loops=1)
+                    Buckets: 131072  Batches: 1  Memory Usage: 2307kB
+                    ->  CTE Scan on person_days pd  (cost=0.00..1480.00 rows=74000 width=12) (actual time=0.001..2.074 rows=29841 loops=1)
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.505 ms
+Execution Time: 153.853 ms

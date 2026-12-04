@@ -1,0 +1,31 @@
+setup took 1.976s
+preagg: 4405 rows
+median 10.9ms, min 10.4ms, max 11.5ms over 7 runs
+Append  (cost=742.33..3121.24 rows=12695 width=24) (actual time=1.908..10.116 rows=4405 loops=1)
+  Buffers: shared hit=1930
+  ->  HashAggregate  (cost=742.33..749.83 rows=500 width=24) (actual time=1.908..2.104 rows=500 loops=1)
+        Group Key: exp_capacity_weeks.person_id
+        Batches: 1  Memory Usage: 297kB
+        Buffers: shared hit=507
+        ->  Bitmap Heap Scan on exp_capacity_weeks  (cost=96.75..708.94 rows=6679 width=13) (actual time=0.204..0.833 rows=6500 loops=1)
+              Recheck Cond: ((week >= '2025-12-29'::date) AND (week <= '2026-03-29'::date))
+              Heap Blocks: exact=500
+              Buffers: shared hit=507
+              ->  Bitmap Index Scan on exp_capacity_weeks_week_idx  (cost=0.00..95.08 rows=6679 width=0) (actual time=0.161..0.161 rows=6500 loops=1)
+                    Index Cond: ((week >= '2025-12-29'::date) AND (week <= '2026-03-29'::date))
+                    Buffers: shared hit=7
+  ->  HashAggregate  (cost=2125.01..2307.93 rows=12195 width=24) (actual time=6.288..7.847 rows=3905 loops=1)
+        Group Key: exp_allocation_weeks.person_id, exp_allocation_weeks.project_id
+        Batches: 1  Memory Usage: 2449kB
+        Buffers: shared hit=1423
+        ->  Bitmap Heap Scan on exp_allocation_weeks  (cost=248.55..1990.19 rows=17976 width=21) (actual time=0.594..2.522 rows=16693 loops=1)
+              Recheck Cond: ((week >= '2025-12-29'::date) AND (week <= '2026-03-29'::date))
+              Heap Blocks: exact=1407
+              Buffers: shared hit=1423
+              ->  Bitmap Index Scan on exp_allocation_weeks_week_idx  (cost=0.00..244.05 rows=17976 width=0) (actual time=0.473..0.474 rows=16693 loops=1)
+                    Index Cond: ((week >= '2025-12-29'::date) AND (week <= '2026-03-29'::date))
+                    Buffers: shared hit=16
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.134 ms
+Execution Time: 10.703 ms

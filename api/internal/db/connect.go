@@ -90,11 +90,19 @@ func StartEmbedded(dataRoot, cacheDir string, port uint32, database string) (fun
 			"max_wal_size":   "2GB",
 			"jit":            "off",
 		})
+	if err := os.MkdirAll(abs, 0o755); err != nil {
+		return nil, err
+	}
+	logFile, err := os.OpenFile(filepath.Join(abs, "postgres.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return nil, err
+	}
+	cfg = cfg.Logger(logFile)
 	pg := embeddedpostgres.NewDatabase(cfg)
 	if err := pg.Start(); err != nil {
 		return nil, fmt.Errorf("start embedded postgres: %w", err)
 	}
-	return func() { _ = pg.Stop() }, nil
+	return func() { _ = pg.Stop(); logFile.Close() }, nil
 }
 
 func reachable(ctx context.Context, url string) bool {

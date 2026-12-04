@@ -1,0 +1,114 @@
+utilisation: 4354 rows
+median 72.3ms, min 31.1ms, max 75.9ms over 7 runs
+Append  (cost=51995.59..99329.42 rows=572 width=24) (actual time=6.073..44.227 rows=4354 loops=1)
+  Buffers: shared hit=569
+  CTE buckets
+    ->  Result  (cost=0.00..0.01 rows=1 width=12) (actual time=0.001..0.001 rows=1 loops=1)
+  CTE off_days
+    ->  Subquery Scan on off_days_raw  (cost=35233.40..39365.35 rows=413195 width=16) (actual time=2.585..4.648 rows=2659 loops=1)
+          Buffers: shared hit=79
+          ->  HashAggregate  (cost=35233.40..39365.35 rows=413195 width=12) (actual time=2.585..4.427 rows=2659 loops=1)
+                Group Key: p_1.id, h.day
+                Batches: 1  Memory Usage: 12433kB
+                Buffers: shared hit=79
+                ->  Append  (cost=0.16..33167.42 rows=413195 width=12) (actual time=0.035..1.902 rows=2722 loops=1)
+                      Buffers: shared hit=79
+                      ->  Nested Loop  (cost=0.16..24.06 rows=528 width=12) (actual time=0.034..0.349 rows=1467 loops=1)
+                            Buffers: shared hit=15
+                            ->  Seq Scan on people p_1  (cost=0.00..10.00 rows=500 width=11) (actual time=0.005..0.053 rows=500 loops=1)
+                                  Filter: (NOT archived)
+                                  Buffers: shared hit=5
+                            ->  Memoize  (cost=0.16..0.27 rows=1 width=7) (actual time=0.000..0.000 rows=3 loops=500)
+                                  Cache Key: p_1.country_code
+                                  Cache Mode: logical
+                                  Hits: 495  Misses: 5  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                                  Buffers: shared hit=10
+                                  ->  Index Only Scan using holidays_pkey on holidays h  (cost=0.15..0.26 rows=1 width=7) (actual time=0.007..0.007 rows=3 loops=5)
+                                        Index Cond: ((country_code = p_1.country_code) AND (day >= '2025-12-29'::date) AND (day <= '2026-03-29'::date))
+                                        Filter: (EXTRACT(isodow FROM day) < '6'::numeric)
+                                        Heap Fetches: 13
+                                        Buffers: shared hit=10
+                      ->  Nested Loop  (cost=0.01..31077.38 rows=412667 width=12) (actual time=0.020..1.431 rows=1255 loops=1)
+                            Buffers: shared hit=64
+                            ->  Seq Scan on time_off t  (cost=0.00..131.50 rows=1238 width=16) (actual time=0.009..0.442 rows=354 loops=1)
+                                  Filter: ((end_date >= '2025-12-29'::date) AND (start_date <= '2026-03-29'::date))
+                                  Rows Removed by Filter: 4146
+                                  Buffers: shared hit=64
+                            ->  Function Scan on generate_series n  (cost=0.01..20.01 rows=333 width=4) (actual time=0.001..0.002 rows=4 loops=354)
+                                  Filter: (EXTRACT(isodow FROM (GREATEST(t.start_date, '2025-12-29'::date) + n)) < '6'::numeric)
+                                  Rows Removed by Filter: 1
+  CTE pieces
+    ->  Hash Join  (cost=16.25..1244.85 rows=10767 width=41) (actual time=0.209..5.625 rows=4103 loops=1)
+          Hash Cond: (a.person_id = p_2.id)
+          Buffers: shared hit=485
+          ->  Nested Loop  (cost=0.00..1146.26 rows=10767 width=49) (actual time=0.032..4.372 rows=4103 loops=1)
+                Buffers: shared hit=480
+                ->  Nested Loop  (cost=0.00..0.04 rows=1 width=12) (actual time=0.008..0.010 rows=1 loops=1)
+                      Join Filter: (bn.bn = b_1.bucket)
+                      ->  Function Scan on generate_series bn  (cost=0.00..0.01 rows=1 width=4) (actual time=0.007..0.007 rows=1 loops=1)
+                      ->  CTE Scan on buckets b_1  (cost=0.00..0.02 rows=1 width=12) (actual time=0.000..0.001 rows=1 loops=1)
+                ->  Seq Scan on allocations a  (cost=0.00..1038.54 rows=10767 width=37) (actual time=0.023..3.850 rows=4103 loops=1)
+                      Filter: ((end_date >= '2025-12-29'::date) AND (start_date <= '2026-03-29'::date))
+                      Rows Removed by Filter: 33133
+                      Buffers: shared hit=480
+          ->  Hash  (cost=10.00..10.00 rows=500 width=8) (actual time=0.168..0.168 rows=500 loops=1)
+                Buckets: 1024  Batches: 1  Memory Usage: 28kB
+                Buffers: shared hit=5
+                ->  Seq Scan on people p_2  (cost=0.00..10.00 rows=500 width=8) (actual time=0.017..0.100 rows=500 loops=1)
+                      Filter: (NOT archived)
+                      Buffers: shared hit=5
+  ->  Hash Right Join  (cost=11385.38..12531.13 rows=500 width=24) (actual time=6.072..6.976 rows=500 loops=1)
+        Hash Cond: ((off_days.person_id = p.id) AND (off_days.bucket = b.bucket))
+        Buffers: shared hit=84
+        ->  HashAggregate  (cost=11362.86..11762.86 rows=40000 width=20) (actual time=5.885..6.116 rows=500 loops=1)
+              Group Key: off_days.person_id, off_days.bucket
+              Batches: 1  Memory Usage: 1585kB
+              Buffers: shared hit=79
+              ->  CTE Scan on off_days  (cost=0.00..8263.90 rows=413195 width=12) (actual time=2.587..5.205 rows=2659 loops=1)
+                    Buffers: shared hit=79
+        ->  Hash  (cost=15.02..15.02 rows=500 width=25) (actual time=0.166..0.167 rows=500 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 38kB
+              Buffers: shared hit=5
+              ->  Nested Loop  (cost=0.00..15.02 rows=500 width=25) (actual time=0.025..0.101 rows=500 loops=1)
+                    Buffers: shared hit=5
+                    ->  CTE Scan on buckets b  (cost=0.00..0.02 rows=1 width=12) (actual time=0.003..0.004 rows=1 loops=1)
+                    ->  Seq Scan on people p  (cost=0.00..10.00 rows=500 width=13) (actual time=0.021..0.065 rows=500 loops=1)
+                          Filter: (NOT archived)
+                          Buffers: shared hit=5
+  ->  GroupAggregate  (cost=46160.28..46185.22 rows=72 width=24) (actual time=31.983..36.997 rows=3854 loops=1)
+        Group Key: "*SELECT* 1_1".person_id, "*SELECT* 1_1".project_id
+        Filter: (sum("*SELECT* 1_1".hours) > '0'::numeric)
+        Rows Removed by Filter: 51
+        Buffers: shared hit=485
+        ->  Sort  (cost=46160.28..46165.66 rows=2154 width=48) (actual time=31.973..32.387 rows=6476 loops=1)
+              Sort Key: "*SELECT* 1_1".person_id, "*SELECT* 1_1".project_id
+              Sort Method: quicksort  Memory: 445kB
+              Buffers: shared hit=485
+              ->  Append  (cost=1184.37..46041.02 rows=2154 width=48) (actual time=12.734..30.318 rows=6476 loops=1)
+                    Buffers: shared hit=485
+                    ->  Subquery Scan on "*SELECT* 1_1"  (cost=1184.37..1208.60 rows=1077 width=48) (actual time=12.733..14.794 rows=3905 loops=1)
+                          Buffers: shared hit=485
+                          ->  HashAggregate  (cost=1184.37..1197.83 rows=1077 width=52) (actual time=12.732..14.445 rows=3905 loops=1)
+                                Group Key: pieces.person_id, pieces.project_id, pieces.bucket
+                                Batches: 1  Memory Usage: 2257kB
+                                Buffers: shared hit=485
+                                ->  CTE Scan on pieces  (cost=0.00..215.34 rows=10767 width=40) (actual time=0.211..6.971 rows=4103 loops=1)
+                                      Buffers: shared hit=485
+                    ->  Subquery Scan on "*SELECT* 2"  (cost=44732.94..44821.65 rows=1077 width=48) (actual time=12.694..15.183 rows=2571 loops=1)
+                          ->  GroupAggregate  (cost=44732.94..44810.88 rows=1077 width=52) (actual time=12.693..15.007 rows=2571 loops=1)
+                                Group Key: pc.person_id, pc.project_id, pc.bucket
+                                ->  Sort  (cost=44732.94..44745.29 rows=4943 width=32) (actual time=12.683..13.008 rows=5748 loops=1)
+                                      Sort Key: pc.person_id, pc.project_id, pc.bucket
+                                      Sort Method: quicksort  Memory: 462kB
+                                      ->  Hash Join  (cost=376.85..44429.65 rows=4943 width=32) (actual time=2.907..10.600 rows=5748 loops=1)
+                                            Hash Cond: ((o.person_id = pc.person_id) AND (o.bucket = pc.bucket))
+                                            Join Filter: ((o.day >= pc.s) AND (o.day <= pc.e))
+                                            Rows Removed by Join Filter: 15902
+                                            ->  CTE Scan on off_days o  (cost=0.00..8263.90 rows=413195 width=16) (actual time=0.002..0.276 rows=2659 loops=1)
+                                            ->  Hash  (cost=215.34..215.34 rows=10767 width=40) (actual time=2.823..2.823 rows=4103 loops=1)
+                                                  Buckets: 16384  Batches: 1  Memory Usage: 401kB
+                                                  ->  CTE Scan on pieces pc  (cost=0.00..215.34 rows=10767 width=40) (actual time=0.002..1.285 rows=4103 loops=1)
+Planning:
+  Buffers: shared hit=6
+Planning Time: 1.300 ms
+Execution Time: 48.438 ms

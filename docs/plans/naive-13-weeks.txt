@@ -1,0 +1,47 @@
+naive: 3854 rows
+median 612.2ms, min 522.8ms, max 793.8ms over 7 runs
+HashAggregate  (cost=98162.73..98218.59 rows=3724 width=24) (actual time=607.790..609.403 rows=3854 loops=1)
+  Group Key: a.person_id, a.project_id
+  Batches: 1  Memory Usage: 2257kB
+  Buffers: shared hit=551
+  ->  Hash Anti Join  (cost=190.39..97914.49 rows=33099 width=21) (actual time=1.128..588.382 rows=65641 loops=1)
+        Hash Cond: (a.person_id = t.person_id)
+        Join Filter: (((g.g)::date >= t.start_date) AND ((g.g)::date <= t.end_date))
+        Rows Removed by Join Filter: 600958
+        Buffers: shared hit=551
+        ->  Hash Anti Join  (cost=25.14..96979.69 rows=37236 width=29) (actual time=0.347..453.771 rows=68162 loops=1)
+              Hash Cond: ((p.country_code = h.country_code) AND ((g.g)::date = h.day))
+              Buffers: shared hit=487
+              ->  Nested Loop  (cost=16.27..95513.96 rows=74472 width=32) (actual time=0.284..433.478 rows=71389 loops=1)
+                    Buffers: shared hit=485
+                    ->  Hash Join  (cost=16.25..967.18 rows=37236 width=32) (actual time=0.107..13.989 rows=37236 loops=1)
+                          Hash Cond: (a.person_id = p.id)
+                          Buffers: shared hit=485
+                          ->  Seq Scan on allocations a  (cost=0.00..852.36 rows=37236 width=29) (actual time=0.008..3.079 rows=37236 loops=1)
+                                Buffers: shared hit=480
+                          ->  Hash  (cost=10.00..10.00 rows=500 width=11) (actual time=0.092..0.092 rows=500 loops=1)
+                                Buckets: 1024  Batches: 1  Memory Usage: 29kB
+                                Buffers: shared hit=5
+                                ->  Seq Scan on people p  (cost=0.00..10.00 rows=500 width=11) (actual time=0.006..0.044 rows=500 loops=1)
+                                      Buffers: shared hit=5
+                    ->  Memoize  (cost=0.02..25.02 rows=2 width=8) (actual time=0.010..0.011 rows=2 loops=37236)
+                          Cache Key: a.start_date, a.end_date
+                          Cache Mode: binary
+                          Hits: 10192  Misses: 27044  Evictions: 0  Overflows: 0  Memory Usage: 3983kB
+                          ->  Function Scan on generate_series g  (cost=0.01..25.01 rows=2 width=8) (actual time=0.013..0.014 rows=2 loops=27044)
+                                Filter: (((g)::date >= '2025-12-29'::date) AND ((g)::date <= '2026-03-29'::date) AND (EXTRACT(isodow FROM g) < '6'::numeric))
+                                Rows Removed by Filter: 30
+              ->  Hash  (cost=4.75..4.75 rows=275 width=7) (actual time=0.056..0.056 rows=275 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 19kB
+                    Buffers: shared hit=2
+                    ->  Seq Scan on holidays h  (cost=0.00..4.75 rows=275 width=7) (actual time=0.007..0.024 rows=275 loops=1)
+                          Buffers: shared hit=2
+        ->  Hash  (cost=109.00..109.00 rows=4500 width=16) (actual time=0.753..0.753 rows=4500 loops=1)
+              Buckets: 8192  Batches: 1  Memory Usage: 275kB
+              Buffers: shared hit=64
+              ->  Seq Scan on time_off t  (cost=0.00..109.00 rows=4500 width=16) (actual time=0.006..0.340 rows=4500 loops=1)
+                    Buffers: shared hit=64
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.562 ms
+Execution Time: 610.366 ms

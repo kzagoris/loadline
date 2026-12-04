@@ -1,0 +1,67 @@
+v2: 4354 rows
+median 920.7ms, min 886.6ms, max 967.4ms over 7 runs
+Append  (cost=646.55..2337.64 rows=109 width=24) (actual time=118.680..2345.585 rows=4354 loops=1)
+  Buffers: shared hit=94762
+  CTE person_days
+    ->  Nested Loop Anti Join  (cost=9.17..646.53 rows=1 width=44) (actual time=0.096..104.583 rows=29841 loops=1)
+          Join Filter: ((GREATEST(t.start_date, '2025-12-29'::date) + n_2.n) = ('2025-12-29'::date + n_1.n))
+          Rows Removed by Join Filter: 104239
+          Buffers: shared hit=94282
+          ->  Hash Anti Join  (cost=8.88..565.47 rows=1 width=17) (actual time=0.082..10.018 rows=31033 loops=1)
+                Hash Cond: ((p.country_code = h.country_code) AND (('2025-12-29'::date + n_1.n) = h.day))
+                Buffers: shared hit=7
+                ->  Nested Loop  (cost=0.00..200.34 rows=15000 width=20) (actual time=0.025..4.401 rows=32500 loops=1)
+                      Buffers: shared hit=5
+                      ->  Function Scan on generate_series n_1  (cost=0.00..1.60 rows=30 width=4) (actual time=0.012..0.064 rows=65 loops=1)
+                            Filter: (EXTRACT(isodow FROM ('2025-12-29'::date + n)) < '6'::numeric)
+                            Rows Removed by Filter: 26
+                      ->  Materialize  (cost=0.00..12.50 rows=500 width=16) (actual time=0.000..0.023 rows=500 loops=65)
+                            Buffers: shared hit=5
+                            ->  Seq Scan on people p  (cost=0.00..10.00 rows=500 width=16) (actual time=0.009..0.087 rows=500 loops=1)
+                                  Filter: (NOT archived)
+                                  Buffers: shared hit=5
+                ->  Hash  (cost=4.75..4.75 rows=275 width=7) (actual time=0.054..0.054 rows=275 loops=1)
+                      Buckets: 1024  Batches: 1  Memory Usage: 19kB
+                      Buffers: shared hit=2
+                      ->  Seq Scan on holidays h  (cost=0.00..4.75 rows=275 width=7) (actual time=0.006..0.023 rows=275 loops=1)
+                            Buffers: shared hit=2
+          ->  Nested Loop  (cost=0.29..41.05 rows=2000 width=16) (actual time=0.002..0.003 rows=3 loops=31033)
+                Buffers: shared hit=94275
+                ->  Index Scan using time_off_person_idx on time_off t  (cost=0.28..1.04 rows=2 width=16) (actual time=0.001..0.001 rows=1 loops=31033)
+                      Index Cond: ((person_id = p.id) AND (start_date <= '2026-03-29'::date))
+                      Filter: (end_date >= '2025-12-29'::date)
+                      Rows Removed by Filter: 3
+                      Buffers: shared hit=94275
+                ->  Function Scan on generate_series n_2  (cost=0.01..10.01 rows=1000 width=4) (actual time=0.001..0.001 rows=5 loops=21756)
+  ->  HashAggregate  (cost=0.02..0.04 rows=1 width=24) (actual time=118.680..118.862 rows=500 loops=1)
+        Group Key: person_days.person_id
+        Batches: 1  Memory Usage: 321kB
+        Buffers: shared hit=94282
+        ->  CTE Scan on person_days  (cost=0.00..0.02 rows=1 width=40) (actual time=0.097..111.133 rows=29841 loops=1)
+              Buffers: shared hit=94282
+  ->  GroupAggregate  (cost=1687.83..1690.53 rows=108 width=24) (actual time=2196.059..2226.357 rows=3854 loops=1)
+        Group Key: a.person_id, a.project_id
+        Buffers: shared hit=480
+        ->  Sort  (cost=1687.83..1688.10 rows=108 width=21) (actual time=2196.005..2200.301 rows=65641 loops=1)
+              Sort Key: a.person_id, a.project_id
+              Sort Method: quicksort  Memory: 5637kB
+              Buffers: shared hit=480
+              ->  Nested Loop  (cost=0.04..1684.18 rows=108 width=21) (actual time=5.051..2157.143 rows=65641 loops=1)
+                    Join Filter: (pd.day = (GREATEST(a.start_date, '2025-12-29'::date) + n.n))
+                    Rows Removed by Join Filter: 5900466
+                    Buffers: shared hit=480
+                    ->  Hash Join  (cost=0.03..1079.17 rows=22 width=33) (actual time=5.039..93.883 rows=245045 loops=1)
+                          Hash Cond: (a.person_id = pd.person_id)
+                          Buffers: shared hit=480
+                          ->  Seq Scan on allocations a  (cost=0.00..1038.54 rows=10767 width=29) (actual time=0.015..10.159 rows=4103 loops=1)
+                                Filter: ((end_date >= '2025-12-29'::date) AND (start_date <= '2026-03-29'::date))
+                                Rows Removed by Filter: 33133
+                                Buffers: shared hit=480
+                          ->  Hash  (cost=0.02..0.02 rows=1 width=12) (actual time=5.017..5.017 rows=29841 loops=1)
+                                Buckets: 32768 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 1539kB
+                                ->  CTE Scan on person_days pd  (cost=0.00..0.02 rows=1 width=12) (actual time=0.001..2.218 rows=29841 loops=1)
+                    ->  Function Scan on generate_series n  (cost=0.01..10.01 rows=1000 width=4) (actual time=0.003..0.004 rows=24 loops=245045)
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.699 ms
+Execution Time: 2347.305 ms
